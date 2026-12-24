@@ -158,7 +158,7 @@ python run.py test --e2e   # ditambah tes browser
 
 Dokumen: [spesifikasi](docs/SPEC.md), [database](docs/DATABASE.md).
 
-Installer dirakit dan diuji otomatis di Windows, Mac Intel, dan Mac Apple Silicon setiap kali kode berubah; lihat `.github/workflows/rilis.yml`. Untuk menerbitkan versi baru: naikkan nomor versi di `backend/app/__init__.py`, `backend/pyproject.toml`, dan `frontend/package.json`, perbarui `docs/RILIS.md`, lalu push tag seperti `v0.9.3`.
+Installer dirakit dan diuji otomatis di Windows, Mac Intel, dan Mac Apple Silicon setiap kali kode berubah; lihat `.github/workflows/rilis.yml`. Untuk menerbitkan versi baru: naikkan nomor versi di `backend/app/__init__.py`, `backend/pyproject.toml`, dan `frontend/package.json`, perbarui `docs/RILIS.md`, lalu buat rilis dengan tag seperti `v0.9.3` di halaman Releases. Installernya dirakit, diuji, dan diunggah ke rilis itu secara otomatis.
 
 ## English
 
