@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "anotasiyolo"
-version = "0.9.1"
+version = "0.9.2"
 description = "Anotasi gambar dan video lokal untuk Ultralytics YOLO26"
 requires-python = ">=3.11"
 dependencies = [

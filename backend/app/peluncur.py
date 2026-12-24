@@ -61,6 +61,14 @@ def health(port: int, folder: Path) -> dict | None:
 
 def occupied(port: int) -> bool:
     with socket.socket() as probe:
+        if os.name == "nt":
+            # Menyambung ke port kosong di Windows baru ditolak setelah lama; mencoba memakainya langsung terjawab.
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            try:
+                probe.bind((HOST, port))
+            except OSError:
+                return True
+            return False
         probe.settimeout(0.5)
         return probe.connect_ex((HOST, port)) == 0
 
@@ -86,8 +94,8 @@ def close_server(port: int, folder: Path) -> str:
     except OSError:
         pass
     for _ in range(60):
-        if not occupied(port):
-            time.sleep(0.5)  # File yang baru dilepas belum tentu langsung bisa diganti di Windows.
+        if not occupied(port) and idle(folder):
+            time.sleep(1)  # Prosesnya masih perlu sesaat untuk melepas file di Windows.
             return ""
         time.sleep(0.25)
     return f"{NAME} tidak kunjung tertutup"
@@ -149,6 +157,14 @@ def hold_lock(folder: Path):
     return file
 
 
+def idle(folder: Path) -> bool:
+    """Tidak ada server yang memakai folder data ini."""
+    if lock := hold_lock(folder):
+        lock.close()
+        return True
+    return False
+
+
 def serve(port: int) -> int:
     folder = data_dir()
     lock = hold_lock(folder)
@@ -188,6 +204,8 @@ def start(browser: bool) -> int:
         until = time.monotonic() + START_SECONDS
         # Dicari di semua port: peluncur lain bisa lebih dulu menyalakannya di port berbeda.
         while not (found := find_server(folder)):
+            if server.poll() == 0 and idle(folder):
+                return 0  # Sudah terbuka, lalu langsung ditutup pemakainya.
             if time.monotonic() > until or server.poll():
                 tell(f"{NAME} gagal dibuka. Kirimkan file ini kepada pembuatnya:\n{log_path(folder)}")
                 return 1

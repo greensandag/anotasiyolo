@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -42,6 +43,18 @@ def test_opens_once_and_closes(folder):
     # Menutup yang sudah tertutup bukan kesalahan.
     assert launch(folder, "--tutup").returncode == 0
     assert (folder / "anotasiyolo.db").is_file()
+
+
+def test_closing_right_after_opening_leaves_no_launcher(folder):
+    """Ditemukan di Windows asli: peluncurnya terus mencari server yang sudah ditutup."""
+    process = subprocess.Popen(
+        [sys.executable, "-m", "app.peluncur", "--tanpa-browser"], cwd=BACKEND,
+        env={**os.environ, "ANOTASIYOLO_DATA_DIR": str(folder), "ANOTASIYOLO_DIAM": "1"})
+    until = time.monotonic() + 60
+    while not (found := peluncur.find_server(folder)) and time.monotonic() < until:
+        time.sleep(0.02)
+    assert peluncur.close_server(found[0], folder) == ""
+    assert process.wait(timeout=20) == 0
 
 
 def test_two_quick_clicks_start_one_server(folder):

@@ -56,6 +56,7 @@ jobs:
           $app = "$env:LOCALAPPDATA\Programs\AnotasiYOLO"
           python installer/uji_asap.py $app
           if ($LASTEXITCODE) { Get-Content "$env:LOCALAPPDATA\AnotasiYOLO Data\log\server.log"; throw 'Uji gagal' }
+          if (Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object { $_.WaitForExit(15000) -eq $false }) { throw 'Masih ada proses tertinggal' }
           Start-Process "$app\Uninstall.exe" -ArgumentList '/S' -Wait
           Start-Sleep 15
           if (Test-Path $app) { throw 'Masih ada sisa setelah dicopot' }

@@ -64,7 +64,14 @@ FunctionEnd
 
 ; Hanya folder yang dibuat installer ini. Data pengguna ada di tempat lain.
 !macro HapusFile
-  RMDir /r "$INSTDIR\python"
+  ; Antivirus atau proses yang baru berhenti bisa menahan filenya sebentar.
+  ${For} $1 1 20
+    RMDir /r "$INSTDIR\python"
+    ${IfNot} ${FileExists} "$INSTDIR\python\*.*"
+      ${Break}
+    ${EndIf}
+    Sleep 500
+  ${Next}
   RMDir /r "$INSTDIR\backend"
   RMDir /r "$INSTDIR\frontend"
   Delete "$INSTDIR\ikon.ico"

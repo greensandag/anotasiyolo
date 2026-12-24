@@ -73,4 +73,4 @@ Baca `docs/SPEC.md` sebelum mengerjakan apa pun. Untuk perubahan skema, baca jug
 
 Di luar tahap: pedoman kerusakan daun jagung dan rencana petak (0.6.0), selesai.
 
-Versi Windows diuji lewat Wine 9 (pemasangan, alur lengkap, pytest), belum di Windows asli. Versi macOS diperiksa isinya di Linux, belum pernah dijalankan di Mac. Di Wine, pakai `WINEDLLOVERRIDES="ucrtbase=n,b"`.
+Installer dirakit, dipasang, dan dipakai di Windows, Mac Intel, dan Mac Apple Silicon sungguhan oleh `.github/workflows/rilis.yml`. Tes lengkap di Windows baru dijalankan lewat Wine 9 (pakai `WINEDLLOVERRIDES="ucrtbase=n,b"`).
