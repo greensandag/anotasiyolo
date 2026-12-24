@@ -1,0 +1,105 @@
+# Setiap push diuji dan dirakit. Tag v* menerbitkan installer sebagai rilis.
+name: Uji dan rilis
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uji:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: python run.py test --e2e
+      - run: python -c "import run; run.build_frontend()"
+      - uses: actions/upload-artifact@v4
+        with: { name: antarmuka, path: frontend/dist, include-hidden-files: true }
+
+  windows-rakit:
+    needs: uji
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/download-artifact@v4
+        with: { name: antarmuka, path: frontend/dist }
+      - run: sudo apt-get update && sudo apt-get install -y nsis && pip install zstandard
+      - run: python installer/build.py win-64 --kerja /tmp/rakit --keluar hasil
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: hasil/*, if-no-files-found: error }
+
+  windows-uji:
+    needs: windows-rakit
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/download-artifact@v4
+        with: { name: windows, path: hasil }
+      - name: Pasang, pakai, copot
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem hasil/*.exe).FullName
+          $p = Start-Process $exe -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode) { throw "Pemasangan gagal: $($p.ExitCode)" }
+          $app = "$env:LOCALAPPDATA\Programs\AnotasiYOLO"
+          python installer/uji_asap.py $app
+          if ($LASTEXITCODE) { Get-Content "$env:LOCALAPPDATA\AnotasiYOLO Data\log\server.log"; throw 'Uji gagal' }
+          Start-Process "$app\Uninstall.exe" -ArgumentList '/S' -Wait
+          Start-Sleep 15
+          if (Test-Path $app) { throw 'Masih ada sisa setelah dicopot' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\AnotasiYOLO Data\anotasiyolo.db")) { throw 'Data ikut terhapus' }
+
+  mac:
+    needs: uji
+    strategy:
+      matrix:
+        include:
+          - { runner: macos-15-intel, platform: osx-64, nama: mac-intel }
+          - { runner: macos-15, platform: osx-arm64, nama: mac-apple-silicon }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/download-artifact@v4
+        with: { name: antarmuka, path: frontend/dist }
+      - run: pip install zstandard ziglang lief
+      - run: python installer/build.py ${{ matrix.platform }} --kerja /tmp/rakit --keluar hasil
+      - run: python installer/periksa_mac.py hasil/*.zip
+      - name: Pasang dan pakai
+        run: |
+          ditto -x -k hasil/*.zip /Applications
+          python installer/uji_asap.py /Applications/AnotasiYOLO.app || {
+            cat ~/Library/Application\ Support/AnotasiYOLO/log/server.log; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.nama }}", path: hasil/*, if-no-files-found: error }
+
+  terbit:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows-uji, mac]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: semua, pattern: "{windows,mac-*}", merge-multiple: true }
+      - name: Terbitkan
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          versi="${GITHUB_REF_NAME#v}"
+          grep -q "\"$versi\"" backend/app/__init__.py || { echo "Tag tidak sama dengan versi aplikasi"; exit 1; }
+          (cd semua && sha256sum * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" semua/* --title "AnotasiYOLO $versi" --notes-file docs/RILIS.md

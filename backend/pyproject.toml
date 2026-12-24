@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anotasiyolo"
+version = "0.9.1"
+description = "Anotasi gambar dan video lokal untuk Ultralytics YOLO26"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.30,<1",
+  "sqlmodel>=0.0.51,<0.1",
+  "alembic>=1.13,<2",
+  "pillow>=11",
+  "python-multipart>=0.0.18",
+  "pyyaml>=6",
+  "numpy>=2",
+  "av>=15",
+  # Paket yang sama dengan yang dipakai Ultralytics; varian headless akan saling menimpa.
+  "opencv-python>=4.10",
+]
+
+[project.optional-dependencies]
+ai = ["ultralytics>=8.4.254"]
+dev = ["pytest>=8", "httpx2>=2"]
+
+[tool.setuptools]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

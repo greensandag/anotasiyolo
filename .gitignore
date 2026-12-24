@@ -1,0 +1,12 @@
+.venv/
+node_modules/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+.setup-stamps/
+data/
+*.pt
+*.tsbuildinfo

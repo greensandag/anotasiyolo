@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+}
+
+:root {
+  --canvas: #eceeef;
+  --panel: #fafbfb;
+  --line: #cfd4d6;
+  --ink: #1b2225;
+  --muted: #566166;
+  --accent: #b93c0a;
+  --good: #1c6b45;
+  --bad: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #15191b;
+    --panel: #1e2427;
+    --line: #384246;
+    --ink: #e8ecee;
+    --muted: #9dabb1;
+    --accent: #ff9461;
+    --good: #6fcf9c;
+    --bad: #ff8b80;
+  }
+}
+
+body {
+  @apply bg-canvas text-ink antialiased;
+}
+
+/* Kontrol bawaan browser mengikuti tema. */
+:root {
+  color-scheme: light dark;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
